@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Health Appointment System</title>
+    <style>
+        body{
+            font-family: Arial, sans-serif;
+            background:#e0f7fa;
+            padding:20px;
+        }
+        .container{
+            max-width:500px;
+            margin:auto;
+            background:white;
+            padding:25px;
+            border-radius:12px;
+            box-shadow:0 0 10px #aaa;
+        }
+        h1,h2{
+            text-align:center;
+            color:#00796b;
+        }
+        input,select,button{
+            width:100%;
+            padding:12px;
+            margin-top:12px;
+            border-radius:8px;
+            border:1px solid #ccc;
+            font-size:16px;
+        }
+        button{
+            background:#00796b;
+            color:white;
+            border:none;
+            cursor:pointer;
+        }
+        button:hover{
+            background:#004d40;
+        }
+        .page{
+            display:none;
+        }
+        p{
+            text-align:center;
+            margin-top:15px;
+        }
+        .next-btn{
+            margin-top:30px;
+        }
+        .back-btn{
+            background:#555;
+            margin-top:10px;
+        }
+        .slots-info{
+            text-align:center;
+            margin-top:10px;
+            color:#00796b;
+            font-weight:bold;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+<!-- PAGE 1 -->
+<div id="page1" class="page">
+    <h1>Smart Health Appointment System</h1>
+    <p>Select hospital to begin booking</p>
+
+    <select id="hospital">
+        <option value="">-- Select Hospital --</option>
+        <option value="PSG Hospital">PSG Hospital</option>
+        <option value="KG Hospital">KG Hospital</option>
+        <option value="Apollo Dental">Apollo Dental</option>
+        <option value="Aravind Eye Hospital">Aravind Eye Hospital</option>
+        <option value="Ramakrishna Hospital">Ramakrishna Hospital</option>
+    </select>
+
+    <div class="slots-info" id="slotsInfoPage1"></div>
+
+    <button class="next-btn" onclick="goToPage2()">Next</button>
+</div>
+
+<!-- PAGE 2 -->
+<div id="page2" class="page">
+    <h2>Enter Symptoms</h2>
+
+    <input type="text" id="symptom" placeholder="fever, tooth pain, eye problem, headache, etc.">
+    <button onclick="recommendDoctor()">Submit</button>
+
+    <p id="result"></p>
+
+    <button class="back-btn" onclick="showPage(1)">Back</button>
+    <button class="next-btn" onclick="goToPage3()">Next</button>
+</div>
+
+<!-- PAGE 3 -->
+<div id="page3" class="page">
+    <h2>Book Appointment</h2>
+
+    <input type="text" id="name" placeholder="Enter your name">
+    <button class="back-btn" onclick="showPage(2)">Back</button>
+    <button class="next-btn" onclick="bookAppointment()">Confirm Booking</button>
+</div>
+
+<!-- PAGE 4 -->
+<div id="page4" class="page">
+    <h2>Appointment Confirmed</h2>
+    <p id="confirmation"></p>
+    <button class="next-btn" onclick="window.print()">Print Appointment</button>
+</div>
+
+</div>
+
+<script>
+/* ---------- INITIAL SETTINGS ---------- */
+const maxTokens = {
+    "PSG Hospital":5,
+    "KG Hospital":4,
+    "Apollo Dental":3,
+    "Aravind Eye Hospital":3,
+    "Ramakrishna Hospital":4
+};
+
+let bookedTokens = JSON.parse(localStorage.getItem('bookedTokens')) || {
+    "PSG Hospital":0,
+    "KG Hospital":0,
+    "Apollo Dental":0,
+    "Aravind Eye Hospital":0,
+    "Ramakrishna Hospital":0
+};
+
+let selectedDoctor="";
+let selectedHospital="";
+
+function showPage(p){
+    for(let i=1;i<=4;i++){
+        document.getElementById("page"+i).style.display="none";
+    }
+    document.getElementById("page"+p).style.display="block";
+}
+showPage(1);
+
+/* ---------- PAGE 1 → NEXT ---------- */
+function goToPage2(){
+    selectedHospital=document.getElementById("hospital").value;
+    if(selectedHospital===""){
+        alert("Please select hospital");
+        return;
+    }
+
+    updateSlotsInfo();
+    showPage(2);
+}
+
+/* ---------- PAGE 2 → NEXT ---------- */
+function goToPage3(){
+    if(selectedDoctor===""){
+        alert("Please submit symptoms first");
+        return;
+    }
+    showPage(3);
+}
+
+/* ---------- UPDATE SLOTS INFO ---------- */
+function updateSlotsInfo(){
+    let slotsLeft=maxTokens[selectedHospital]-bookedTokens[selectedHospital];
+    document.getElementById("slotsInfoPage1").innerText="Slots left today: "+slotsLeft;
+}
+
+/* ---------- DOCTOR RECOMMENDATION ---------- */
+function recommendDoctor(){
+    let symptom=document.getElementById("symptom").value.toLowerCase();
+    if(symptom===""){
+        alert("Please enter symptom");
+        return;
+    }
+
+    // Specialist mapping
+    if(symptom.includes("tooth") || symptom.includes("gum"))
+        selectedDoctor="Dentist";
+    else if(symptom.includes("eye") || symptom.includes("vision"))
+        selectedDoctor="Ophthalmologist";
+    else if(symptom.includes("ear") || symptom.includes("throat"))
+        selectedDoctor="ENT Specialist";
+    else if(symptom.includes("skin") || symptom.includes("rash") || symptom.includes("acne") || symptom.includes("eczema"))
+        selectedDoctor="Dermatologist";
+    else if(symptom.includes("heart") || symptom.includes("bp") || symptom.includes("blood pressure") || symptom.includes("chest"))
+        selectedDoctor="Cardiologist";
+    else if(symptom.includes("joint") || symptom.includes("bone") || symptom.includes("back") || symptom.includes("muscle") || symptom.includes("arthritis"))
+        selectedDoctor="Orthopedic";
+    else if(symptom.includes("child") || symptom.includes("baby") || symptom.includes("infant"))
+        selectedDoctor="Pediatrician";
+    else if(symptom.includes("stress") || symptom.includes("anxiety") || symptom.includes("depression") || symptom.includes("mental"))
+        selectedDoctor="Psychologist";
+    else if(symptom.includes("stomach") || symptom.includes("vomit") || symptom.includes("diarrhea") || symptom.includes("abdominal"))
+        selectedDoctor="Gastroenterologist";
+    else if(symptom.includes("headache") || symptom.includes("migraine") || symptom.includes("seizure"))
+        selectedDoctor="Neurologist";
+    else if(symptom.includes("asthma") || symptom.includes("cough") || symptom.includes("breathing"))
+        selectedDoctor="Pulmonologist";
+    else if(symptom.includes("kidney") || symptom.includes("urine") || symptom.includes("renal"))
+        selectedDoctor="Nephrologist";
+    else if(symptom.includes("diabetes") || symptom.includes("thyroid") || symptom.includes("hormone"))
+        selectedDoctor="Endocrinologist";
+    else if(symptom.includes("female") || symptom.includes("period") || symptom.includes("pregnancy"))
+        selectedDoctor="Gynecologist";
+    else if(symptom.includes("male") || symptom.includes("urinary") || symptom.includes("prostate"))
+        selectedDoctor="Urologist";
+    else if(symptom.includes("weight") || symptom.includes("diet") || symptom.includes("nutrition"))
+        selectedDoctor="Nutritionist/Dietitian";
+    else if(symptom.includes("physio") || symptom.includes("rehab") || symptom.includes("back pain") || symptom.includes("joint pain"))
+        selectedDoctor="Physiotherapist";
+    else if(symptom.includes("allergy") || symptom.includes("immunity") || symptom.includes("immune"))
+        selectedDoctor="Allergist/Immunologist";
+    else
+        selectedDoctor="General Physician";
+
+    document.getElementById("result").innerHTML =
+        "<b>Recommended Doctor</b><br><br><b>" + selectedDoctor + "</b>";
+}
+
+/* ---------- BOOK APPOINTMENT ---------- */
+function bookAppointment(){
+    let name=document.getElementById("name").value;
+    if(name===""){
+        alert("Please enter name");
+        return;
+    }
+
+    if(bookedTokens[selectedHospital]>=maxTokens[selectedHospital]){
+        alert("Sorry, all slots are booked today for "+selectedHospital);
+        return;
+    }
+
+    bookedTokens[selectedHospital]++;
+    localStorage.setItem('bookedTokens', JSON.stringify(bookedTokens));
+
+    let tokenNumber=bookedTokens[selectedHospital];
+    let peopleWaiting=tokenNumber-1;
+    let waitingTime=peopleWaiting*10;
+
+    let date=new Date().toLocaleDateString();
+    let hours=9+Math.floor(waitingTime/60);
+    let minutes=waitingTime%60;
+    let ampm=hours>=12?'PM':'AM';
+    let displayHour=hours%12;
+    if(displayHour===0) displayHour=12;
+    minutes=minutes<10?'0'+minutes:minutes;
+    let time=displayHour+":"+minutes+" "+ampm;
+
+    document.getElementById("confirmation").innerHTML =
+        "Name : "+name+"<br>"+
+        "Hospital : "+selectedHospital+"<br>"+
+        "Doctor : <b>"+selectedDoctor+"</b><br><br>"+
+        "Token Number : "+tokenNumber+"<br>"+
+        "People Waiting : "+peopleWaiting+"<br>"+
+        "Estimated Waiting Time : "+waitingTime+" minutes<br><br>"+
+        "Date : "+date+"<br>"+
+        "Appointment Time : "+time+"<br><br>"+
+        "<b>Get well soon.</b><br>"+
+        "Thank you for using Smart Health Appointment System.";
+
+    showPage(4);
+}
+</script>
+
+</body>
+</html>
